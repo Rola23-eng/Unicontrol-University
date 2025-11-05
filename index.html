@@ -44,7 +44,47 @@
         .credenciales-box { background: #f0f7ff; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #667eea; }
         .credenciales-box h3 { color: #667eea; margin-bottom: 10px; font-size: 14px; }
         .credenciales-box p { margin: 5px 0; font-size: 13px; color: #333; }
-        .credenciales-box code { background: white; padding: 2px 6px; border-radius: 3px; font-family: monospace; }
+        .input-nota {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .btn-guardar {
+            padding: 8px 16px;
+            width: auto;
+            background: #4caf50;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .estudiante-row {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+        .asistencia-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .trabajo-item {
+            background: #e8f5e9;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #4caf50;
+        }
+        .actividad-enviada {
+            background: #fff3e0;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #ff9800;
+        }
     </style>
 </head>
 <body>
@@ -55,9 +95,11 @@
                 <h3>🔑 Credenciales de Prueba</h3>
                 <p><strong>Estudiante:</strong></p>
                 <p>Código: <code>EST001</code> | Contraseña: <code>alumno123</code></p>
-                <p style="margin-top: 10px;"><strong>Docente:</strong></p>
-                <p>Código: <code>DOC001</code> | Contraseña: <code>docente123</code></p>
-                <p>Especialidad: <code>Matemática</code></p>
+                <p style="margin-top: 10px;"><strong>Docentes:</strong></p>
+                <p><small>Matemática: <code>DOC001</code> / <code>mate123</code></small></p>
+                <p><small>Física: <code>DOC002</code> / <code>fisi123</code></small></p>
+                <p><small>Química: <code>DOC003</code> / <code>quim123</code></small></p>
+                <p><small>Programación: <code>DOC004</code> / <code>prog123</code></small></p>
             </div>
             <div class="form-group">
                 <label>Tipo de Usuario</label>
@@ -154,14 +196,56 @@
                 </div>
                 <div class="tab-content active" id="cursoDocenteTab">
                     <h2>Gestión de Curso - <span id="cursoDocenteNombre"></span></h2>
+                    
+                    <div style="background: #f5f5f5; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                        <h3 style="color: #667eea; margin-bottom: 15px;">➕ Enviar Nueva Actividad</h3>
+                        <div class="form-group">
+                            <label>Semana</label>
+                            <select id="semanaActividad">
+                                <option value="1">Semana 1</option>
+                                <option value="2">Semana 2</option>
+                                <option value="3">Semana 3</option>
+                                <option value="4">Semana 4</option>
+                                <option value="5">Semana 5</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo</label>
+                            <select id="tipoActividad">
+                                <option value="actividad">Actividad</option>
+                                <option value="tarea">Tarea</option>
+                                <option value="examen">Examen</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Título</label>
+                            <input type="text" id="tituloActividad" placeholder="Ej: Resolver ecuaciones cuadráticas">
+                        </div>
+                        <div class="form-group">
+                            <label>Descripción</label>
+                            <input type="text" id="descripcionActividad" placeholder="Descripción de la actividad">
+                        </div>
+                        <button onclick="agregarActividadDocente()">Enviar Actividad</button>
+                    </div>
+                    
+                    <div class="mensaje-exito" id="mensajeExitoActividad"></div>
+                    
+                    <h3 style="margin-top: 30px;">📋 Actividades Enviadas</h3>
                     <div id="actividadesPublicadas"></div>
+                    
+                    <h3 style="margin-top: 30px;">📥 Trabajos Enviados por Estudiantes</h3>
+                    <div id="trabajosEstudiantes"></div>
                 </div>
                 <div class="tab-content" id="notasDocenteTab">
-                    <h2>Gestión de Notas</h2>
+                    <h2>Gestión de Notas - <span id="cursoNotasNombre"></span></h2>
+                    <div class="mensaje-exito" id="mensajeExitoNotas"></div>
+                    <p style="margin-bottom: 20px; color: #666;">Edite las notas de los estudiantes de su curso:</p>
                     <div id="gestionNotasContainer"></div>
                 </div>
                 <div class="tab-content" id="asistenciasDocenteTab">
-                    <h2>Registro de Asistencias</h2>
+                    <h2>Registro de Asistencias - <span id="cursoAsistenciasNombre"></span></h2>
+                    <div class="mensaje-exito" id="mensajeExitoAsistencias"></div>
+                    <p style="margin-bottom: 20px; color: #666;">Registre la asistencia de los estudiantes en cada clase:</p>
                     <div id="gestionAsistenciasContainer"></div>
                 </div>
             </div>
@@ -174,26 +258,123 @@
                 codigo: "EST001",
                 password: "alumno123",
                 nombre: "Ana García",
-                cursos: [{
-                    id: 1,
-                    nombre: "Matemática",
-                    docente: "Juan Carlos Pérez",
-                    semanas: {
-                        1: [{tipo: "actividad", titulo: "Ejercicios de Álgebra", descripcion: "Resolver 10 ejercicios"}],
-                        2: [{tipo: "examen", titulo: "Parcial 1", descripcion: "Álgebra y Funciones"}]
+                cursos: [
+                    {
+                        id: 1,
+                        nombre: "Matemática",
+                        docente: "Juan Carlos Pérez Huaranga",
+                        semanas: {
+                            1: [
+                                {tipo: "actividad", titulo: "Ejercicios de Álgebra", descripcion: "Resolver 10 ejercicios de álgebra básica"},
+                                {tipo: "tarea", titulo: "Funciones Lineales", descripcion: "Investigar y resolver problemas de funciones"}
+                            ],
+                            2: [
+                                {tipo: "actividad", titulo: "Ecuaciones Cuadráticas", descripcion: "Resolver ecuaciones de segundo grado"},
+                                {tipo: "examen", titulo: "Parcial 1", descripcion: "Álgebra y Funciones"}
+                            ],
+                            3: [
+                                {tipo: "tarea", titulo: "Trigonometría", descripcion: "Ejercicios de razones trigonométricas"}
+                            ]
+                        }
+                    },
+                    {
+                        id: 2,
+                        nombre: "Física",
+                        docente: "María Elena López Torres",
+                        semanas: {
+                            1: [
+                                {tipo: "actividad", titulo: "Cinemática", descripcion: "Problemas de movimiento rectilíneo"},
+                                {tipo: "tarea", titulo: "Velocidad y Aceleración", descripcion: "Resolver ejercicios del libro cap. 2"}
+                            ],
+                            2: [
+                                {tipo: "actividad", titulo: "Leyes de Newton", descripcion: "Aplicaciones de las tres leyes"},
+                                {tipo: "examen", titulo: "Examen Parcial", descripcion: "Cinemática y Dinámica"}
+                            ]
+                        }
+                    },
+                    {
+                        id: 3,
+                        nombre: "Química",
+                        docente: "Carlos Alberto Ramírez Díaz",
+                        semanas: {
+                            1: [
+                                {tipo: "actividad", titulo: "Tabla Periódica", descripcion: "Identificar elementos y propiedades"},
+                                {tipo: "tarea", titulo: "Enlaces Químicos", descripcion: "Tipos de enlaces y ejemplos"}
+                            ],
+                            2: [
+                                {tipo: "actividad", titulo: "Reacciones Químicas", descripcion: "Balanceo de ecuaciones"},
+                                {tipo: "examen", titulo: "Parcial 1", descripcion: "Estructura atómica y enlaces"}
+                            ]
+                        }
+                    },
+                    {
+                        id: 4,
+                        nombre: "Programación",
+                        docente: "Andrea Sofía Mendoza Vargas",
+                        semanas: {
+                            1: [
+                                {tipo: "actividad", titulo: "Variables y Tipos de Datos", descripcion: "Ejercicios de declaración de variables"},
+                                {tipo: "tarea", titulo: "Estructuras de Control", descripcion: "Crear programa con if y loops"}
+                            ],
+                            2: [
+                                {tipo: "actividad", titulo: "Funciones", descripcion: "Crear funciones reutilizables"},
+                                {tipo: "examen", titulo: "Parcial Práctico", descripcion: "Desarrollar un programa completo"}
+                            ]
+                        }
                     }
-                }],
-                notas: {1: {practicas: [18, 17, 19], participacion: 16, parcial: 17, final: 18}},
-                asistencias: {1: {presentes: 28, faltas: 2, total: 30}}
+                ],
+                notas: {
+                    1: {practicas: [18, 17, 19], participacion: 16, parcial: 17, final: 18},
+                    2: {practicas: [15, 16, 17], participacion: 15, parcial: 16, final: 17},
+                    3: {practicas: [19, 18, 20], participacion: 18, parcial: 19, final: 19},
+                    4: {practicas: [17, 18, 16], participacion: 17, parcial: 18, final: 18}
+                },
+                asistencias: {
+                    1: {presentes: 28, faltas: 2, total: 30},
+                    2: {presentes: 26, faltas: 4, total: 30},
+                    3: {presentes: 29, faltas: 1, total: 30},
+                    4: {presentes: 27, faltas: 3, total: 30}
+                },
+                trabajosEnviados: []
             }],
-            docentes: [{
-                codigo: "DOC001",
-                password: "docente123",
-                nombres: "Juan Carlos",
-                apellidos: "Pérez Huaranga",
-                especialidad: "matematica",
-                cursoAsignado: "Matemática"
-            }]
+            docentes: [
+                {
+                    codigo: "DOC001",
+                    password: "mate123",
+                    nombres: "Juan Carlos",
+                    apellidos: "Pérez Huaranga",
+                    especialidad: "matematica",
+                    cursoAsignado: "Matemática",
+                    cursoId: 1
+                },
+                {
+                    codigo: "DOC002",
+                    password: "fisi123",
+                    nombres: "María Elena",
+                    apellidos: "López Torres",
+                    especialidad: "fisica",
+                    cursoAsignado: "Física",
+                    cursoId: 2
+                },
+                {
+                    codigo: "DOC003",
+                    password: "quim123",
+                    nombres: "Carlos Alberto",
+                    apellidos: "Ramírez Díaz",
+                    especialidad: "quimica",
+                    cursoAsignado: "Química",
+                    cursoId: 3
+                },
+                {
+                    codigo: "DOC004",
+                    password: "prog123",
+                    nombres: "Andrea Sofía",
+                    apellidos: "Mendoza Vargas",
+                    especialidad: "programacion",
+                    cursoAsignado: "Programación",
+                    cursoId: 4
+                }
+            ]
         };
 
         let usuarioActual = null;
@@ -259,7 +440,212 @@
                 document.getElementById('docenteTabs').style.display = 'block';
                 document.getElementById('alumnoTabs').style.display = 'none';
                 document.getElementById('cursoDocenteNombre').textContent = usuarioActual.cursoAsignado;
+                document.getElementById('cursoNotasNombre').textContent = usuarioActual.cursoAsignado;
+                document.getElementById('cursoAsistenciasNombre').textContent = usuarioActual.cursoAsignado;
+                cargarDatosDocente();
             }
+        }
+
+        function cargarDatosDocente() {
+            cargarActividadesDocente();
+            cargarTrabajosEstudiantes();
+            cargarGestionNotas();
+            cargarGestionAsistencias();
+        }
+
+        function cargarActividadesDocente() {
+            const actividadesContainer = document.getElementById('actividadesPublicadas');
+            actividadesContainer.innerHTML = '';
+            
+            const curso = baseDatos.alumnos[0].cursos.find(c => c.id === usuarioActual.cursoId);
+            if (!curso || !curso.semanas) {
+                actividadesContainer.innerHTML = '<p>No hay actividades enviadas aún.</p>';
+                return;
+            }
+            
+            for (let semana in curso.semanas) {
+                curso.semanas[semana].forEach((act, index) => {
+                    actividadesContainer.innerHTML += `
+                        <div class="actividad-enviada">
+                            <strong>Semana ${semana} - ${act.tipo.toUpperCase()}</strong>
+                            <p><strong>${act.titulo}</strong></p>
+                            <p>${act.descripcion}</p>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function agregarActividadDocente() {
+            const semana = document.getElementById('semanaActividad').value;
+            const tipo = document.getElementById('tipoActividad').value;
+            const titulo = document.getElementById('tituloActividad').value;
+            const descripcion = document.getElementById('descripcionActividad').value;
+            
+            if (!titulo || !descripcion) {
+                alert('Por favor complete todos los campos');
+                return;
+            }
+            
+            const nuevaActividad = {tipo, titulo, descripcion};
+            
+            baseDatos.alumnos.forEach(alumno => {
+                const curso = alumno.cursos.find(c => c.id === usuarioActual.cursoId);
+                if (curso) {
+                    if (!curso.semanas[semana]) {
+                        curso.semanas[semana] = [];
+                    }
+                    curso.semanas[semana].push(nuevaActividad);
+                }
+            });
+            
+            document.getElementById('tituloActividad').value = '';
+            document.getElementById('descripcionActividad').value = '';
+            
+            const mensaje = document.getElementById('mensajeExitoActividad');
+            mensaje.textContent = `✓ Actividad "${titulo}" enviada correctamente a todos los estudiantes`;
+            mensaje.style.display = 'block';
+            setTimeout(() => mensaje.style.display = 'none', 3000);
+            
+            cargarActividadesDocente();
+        }
+
+        function cargarTrabajosEstudiantes() {
+            const trabajosContainer = document.getElementById('trabajosEstudiantes');
+            trabajosContainer.innerHTML = '';
+            
+            let hayTrabajos = false;
+            baseDatos.alumnos.forEach(alumno => {
+                if (alumno.trabajosEnviados && alumno.trabajosEnviados.length > 0) {
+                    alumno.trabajosEnviados.forEach(trabajo => {
+                        if (trabajo.cursoId === usuarioActual.cursoId) {
+                            hayTrabajos = true;
+                            trabajosContainer.innerHTML += `
+                                <div class="trabajo-item">
+                                    <strong>${alumno.nombre}</strong>
+                                    <p>Actividad: ${trabajo.actividad}</p>
+                                    <p>Archivo: ${trabajo.archivo}</p>
+                                    <p><small>Enviado: ${trabajo.fecha}</small></p>
+                                </div>
+                            `;
+                        }
+                    });
+                }
+            });
+            
+            if (!hayTrabajos) {
+                trabajosContainer.innerHTML = '<p style="color: #666;">No hay trabajos enviados por los estudiantes aún.</p>';
+            }
+        }
+
+        function cargarGestionNotas() {
+            const notasContainer = document.getElementById('gestionNotasContainer');
+            notasContainer.innerHTML = '';
+            
+            baseDatos.alumnos.forEach((alumno, idx) => {
+                const notas = alumno.notas[usuarioActual.cursoId];
+                if (notas) {
+                    notasContainer.innerHTML += `
+                        <div class="estudiante-row">
+                            <h3>${alumno.nombre}</h3>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px;">
+                                <div>
+                                    <label>Práctica 1</label>
+                                    <input type="number" class="input-nota" id="p1_${idx}" value="${notas.practicas[0]}" min="0" max="20">
+                                </div>
+                                <div>
+                                    <label>Práctica 2</label>
+                                    <input type="number" class="input-nota" id="p2_${idx}" value="${notas.practicas[1]}" min="0" max="20">
+                                </div>
+                                <div>
+                                    <label>Práctica 3</label>
+                                    <input type="number" class="input-nota" id="p3_${idx}" value="${notas.practicas[2]}" min="0" max="20">
+                                </div>
+                                <div>
+                                    <label>Participación</label>
+                                    <input type="number" class="input-nota" id="part_${idx}" value="${notas.participacion}" min="0" max="20">
+                                </div>
+                                <div>
+                                    <label>Parcial</label>
+                                    <input type="number" class="input-nota" id="parc_${idx}" value="${notas.parcial}" min="0" max="20">
+                                </div>
+                                <div>
+                                    <label>Final</label>
+                                    <input type="number" class="input-nota" id="final_${idx}" value="${notas.final}" min="0" max="20">
+                                </div>
+                            </div>
+                            <button class="btn-guardar" onclick="guardarNotas(${idx})">💾 Guardar Notas</button>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function guardarNotas(idx) {
+            const p1 = parseFloat(document.getElementById(`p1_${idx}`).value);
+            const p2 = parseFloat(document.getElementById(`p2_${idx}`).value);
+            const p3 = parseFloat(document.getElementById(`p3_${idx}`).value);
+            const part = parseFloat(document.getElementById(`part_${idx}`).value);
+            const parc = parseFloat(document.getElementById(`parc_${idx}`).value);
+            const final = parseFloat(document.getElementById(`final_${idx}`).value);
+            
+            baseDatos.alumnos[idx].notas[usuarioActual.cursoId] = {
+                practicas: [p1, p2, p3],
+                participacion: part,
+                parcial: parc,
+                final: final
+            };
+            
+            const mensaje = document.getElementById('mensajeExitoNotas');
+            mensaje.textContent = '✓ Notas guardadas correctamente';
+            mensaje.style.display = 'block';
+            setTimeout(() => mensaje.style.display = 'none', 3000);
+        }
+
+        function cargarGestionAsistencias() {
+            const asistenciasContainer = document.getElementById('gestionAsistenciasContainer');
+            asistenciasContainer.innerHTML = '';
+            
+            baseDatos.alumnos.forEach((alumno, idx) => {
+                const asist = alumno.asistencias[usuarioActual.cursoId];
+                if (asist) {
+                    const porcentaje = ((asist.presentes / asist.total) * 100).toFixed(1);
+                    asistenciasContainer.innerHTML += `
+                        <div class="estudiante-row">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h3>${alumno.nombre}</h3>
+                                    <p>Presentes: <strong>${asist.presentes}</strong> | Faltas: <strong>${asist.faltas}</strong> | Total: <strong>${asist.total}</strong> | Porcentaje: <strong>${porcentaje}%</strong></p>
+                                </div>
+                                <div style="display: flex; gap: 10px; align-items: center;">
+                                    <label style="margin: 0;">Presente hoy:</label>
+                                    <input type="checkbox" class="asistencia-checkbox" id="asist_${idx}" checked onchange="registrarAsistencia(${idx}, this.checked)">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        function registrarAsistencia(idx, presente) {
+            const asist = baseDatos.alumnos[idx].asistencias[usuarioActual.cursoId];
+            
+            if (presente) {
+                asist.presentes++;
+                if (asist.faltas > 0) asist.faltas--;
+            } else {
+                asist.faltas++;
+                if (asist.presentes > 0) asist.presentes--;
+            }
+            asist.total++;
+            
+            const mensaje = document.getElementById('mensajeExitoAsistencias');
+            mensaje.textContent = '✓ Asistencia registrada correctamente';
+            mensaje.style.display = 'block';
+            setTimeout(() => mensaje.style.display = 'none', 2000);
+            
+            setTimeout(() => cargarGestionAsistencias(), 2100);
         }
 
         function cambiarTab(tabId) {
@@ -407,4 +793,5 @@
     </script>
 </body>
 </html>
+
 
