@@ -1,219 +1,410 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sistema de Gestión Académica</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- React + ReactDOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    <!-- Lucide icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-  </head>
-  <body class="bg-gray-100">
-    <div id="root"></div>
-
-    <script type="text/babel">
-      const { useState } = React;
-
-      const AcademicManagementSystem = () => {
-        const [currentView, setCurrentView] = useState("login");
-        const [usuarios] = useState([
-          { usuario: "profesor1", contraseña: "12345", nombre: "Juan", apellido: "Pérez", codigo: "DOC001", especialidad: "Programación", email: "juan.perez@universidad.edu" }
-        ]);
-        const [currentUser, setCurrentUser] = useState(null);
-        const [loginData, setLoginData] = useState({ usuario: "", contraseña: "" });
-        const [estudiantes, setEstudiantes] = useState([
-          { id: 1, nombres: "PROGRAMACION", apellidos: "C#", edad: 20, sexo: "MASCULINO", nota1: 10, nota2: 10, nota3: 10 }
-        ]);
-        const [formData, setFormData] = useState({
-          nombres: "", apellidos: "", edad: "", sexo: "M", nota1: "", nota2: "", nota3: ""
-        });
-        const [editingId, setEditingId] = useState(null);
-        const [cursoActual] = useState("Programación I");
-        const [horarioActual] = useState("Lun-Mie-Vie 08:00-10:00");
-
-        const handleLogin = () => {
-          const user = usuarios.find(u => u.usuario === loginData.usuario && u.contraseña === loginData.contraseña);
-          if (user) {
-            setCurrentUser(user);
-            setCurrentView("dashboard");
-          } else {
-            alert("Usuario o contraseña incorrectos");
-          }
-        };
-
-        const calcularPromedio = (n1, n2, n3) => {
-          const a = parseFloat(n1) || 0, b = parseFloat(n2) || 0, c = parseFloat(n3) || 0;
-          return ((a + b + c) / 3).toFixed(2);
-        };
-
-        const agregarEstudiante = () => {
-          if (!formData.nombres || !formData.apellidos || !formData.edad) {
-            alert("Por favor complete todos los campos obligatorios");
-            return;
-          }
-          const nuevoEstudiante = {
-            id: Date.now(),
-            ...formData,
-            edad: parseInt(formData.edad),
-            nota1: parseFloat(formData.nota1) || 0,
-            nota2: parseFloat(formData.nota2) || 0,
-            nota3: parseFloat(formData.nota3) || 0,
-          };
-          setEstudiantes([...estudiantes, nuevoEstudiante]);
-          limpiarFormulario();
-        };
-
-        const editarEstudiante = (est) => {
-          setFormData({
-            nombres: est.nombres,
-            apellidos: est.apellidos,
-            edad: est.edad.toString(),
-            sexo: est.sexo === "MASCULINO" ? "M" : "F",
-            nota1: est.nota1.toString(),
-            nota2: est.nota2.toString(),
-            nota3: est.nota3.toString(),
-          });
-          setEditingId(est.id);
-        };
-
-        const guardarEdicion = () => {
-          setEstudiantes(estudiantes.map(e => e.id === editingId ? {
-            ...e,
-            ...formData,
-            edad: parseInt(formData.edad),
-            nota1: parseFloat(formData.nota1) || 0,
-            nota2: parseFloat(formData.nota2) || 0,
-            nota3: parseFloat(formData.nota3) || 0,
-          } : e));
-          limpiarFormulario();
-          setEditingId(null);
-        };
-
-        const eliminarEstudiante = (id) => {
-          if (confirm("¿Está seguro de eliminar este estudiante?")) {
-            setEstudiantes(estudiantes.filter(e => e.id !== id));
-          }
-        };
-
-        const limpiarFormulario = () => {
-          setFormData({ nombres: "", apellidos: "", edad: "", sexo: "M", nota1: "", nota2: "", nota3: "" });
-        };
-
-        const promedioDelCurso = () => {
-          if (estudiantes.length === 0) return "0.00";
-          const suma = estudiantes.reduce((acc, e) => acc + parseFloat(calcularPromedio(e.nota1, e.nota2, e.nota3)), 0);
-          return (suma / estudiantes.length).toFixed(2);
-        };
-
-        if (currentView === "login") {
-          return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-              <div className="bg-white shadow-lg rounded-lg p-8 w-full max-w-4xl">
-                <h1 className="text-2xl font-semibold text-center mb-6">Sistema de Gestión Académica</h1>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm mb-1 text-gray-600">Usuario:</label>
-                    <input className="w-full border rounded px-3 py-2" placeholder="profesor1"
-                      value={loginData.usuario} onChange={e => setLoginData({...loginData, usuario: e.target.value})}/>
-                  </div>
-                  <div>
-                    <label className="block text-sm mb-1 text-gray-600">Contraseña:</label>
-                    <input type="password" className="w-full border rounded px-3 py-2"
-                      value={loginData.contraseña} onChange={e => setLoginData({...loginData, contraseña: e.target.value})}/>
-                  </div>
-                  <button onClick={handleLogin} className="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600 transition">
-                    Iniciar sesión
-                  </button>
-                  <p className="text-xs text-gray-500 text-center mt-2">
-                    Demo → Usuario: profesor1 / Contraseña: 12345
-                  </p>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión Universitaria</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .login-container { background: white; border-radius: 20px; padding: 40px; max-width: 450px; margin: 100px auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .main-app { display: none; background: white; border-radius: 20px; min-height: 80vh; margin-top: 20px; overflow: hidden; }
+        h1 { color: #667eea; text-align: center; margin-bottom: 30px; font-size: 28px; }
+        h2 { color: #667eea; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 3px solid #667eea; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #333; font-weight: 600; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; transition: border-color 0.3s; }
+        input:focus, select:focus { outline: none; border-color: #667eea; }
+        button { width: 100%; padding: 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.2s; }
+        button:hover { transform: translateY(-2px); }
+        .nav-tabs { display: flex; background: #f5f5f5; padding: 0; }
+        .nav-tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; border: none; background: #f5f5f5; color: #666; font-weight: 600; transition: all 0.3s; }
+        .nav-tab.active { background: white; color: #667eea; border-bottom: 3px solid #667eea; }
+        .tab-content { padding: 30px; display: none; }
+        .tab-content.active { display: block; }
+        .header-app { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { padding: 8px 20px; width: auto; background: rgba(255,255,255,0.2); border: 2px solid white; }
+        .curso-card { background: #f9f9f9; padding: 20px; margin-bottom: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s; border-left: 5px solid #667eea; }
+        .curso-card:hover { background: #f0f0f0; transform: translateX(5px); }
+        .semana-section { background: white; padding: 20px; margin-bottom: 20px; border-radius: 10px; border: 2px solid #e0e0e0; }
+        .actividad-item { background: #f5f5ff; padding: 15px; margin: 10px 0; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .upload-btn { padding: 8px 16px; width: auto; background: #4caf50; font-size: 14px; }
+        .back-btn { padding: 10px 20px; width: auto; background: #666; margin-bottom: 20px; }
+        .tabla-notas, .tabla-asistencia { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .tabla-notas th, .tabla-asistencia th { background: #667eea; color: white; padding: 12px; text-align: left; }
+        .tabla-notas td, .tabla-asistencia td { padding: 12px; border-bottom: 1px solid #e0e0e0; }
+        .tabla-notas tr:hover, .tabla-asistencia tr:hover { background: #f5f5f5; }
+        .docente-item { background: #f9f9f9; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #764ba2; }
+        .mensaje-error { background: #ff5252; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; }
+        .mensaje-exito { background: #4caf50; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; }
+        .curso-detalle { display: none; }
+        .promedio-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin: 10px 0; }
+        .stat-row { display: flex; justify-content: space-between; margin: 10px 0; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.3); }
+        .credenciales-box { background: #f0f7ff; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #667eea; }
+        .credenciales-box h3 { color: #667eea; margin-bottom: 10px; font-size: 14px; }
+        .credenciales-box p { margin: 5px 0; font-size: 13px; color: #333; }
+        .credenciales-box code { background: white; padding: 2px 6px; border-radius: 3px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="login-container" id="loginScreen">
+            <h1>🎓 Sistema de Gestión Universitaria</h1>
+            <div class="credenciales-box">
+                <h3>🔑 Credenciales de Prueba</h3>
+                <p><strong>Estudiante:</strong></p>
+                <p>Código: <code>EST001</code> | Contraseña: <code>alumno123</code></p>
+                <p style="margin-top: 10px;"><strong>Docente:</strong></p>
+                <p>Código: <code>DOC001</code> | Contraseña: <code>docente123</code></p>
+                <p>Especialidad: <code>Matemática</code></p>
+            </div>
+            <div class="form-group">
+                <label>Tipo de Usuario</label>
+                <select id="tipoUsuario" onchange="cambiarFormulario()">
+                    <option value="alumno">Estudiante</option>
+                    <option value="docente">Docente</option>
+                </select>
+            </div>
+            <div id="formAlumno">
+                <div class="form-group">
+                    <label>Código de Estudiante</label>
+                    <input type="text" id="codigoAlumno" placeholder="EST001">
                 </div>
-              </div>
-            </div>
-          );
-        }
-
-        if (currentView === "dashboard") {
-          return (
-            <div className="p-8">
-              <h1 className="text-xl font-bold mb-4">Bienvenido, {currentUser.nombre} {currentUser.apellido}</h1>
-              <button onClick={() => setCurrentView("students")} className="bg-blue-500 text-white px-4 py-2 rounded">
-                Ir a gestión de estudiantes
-              </button>
-            </div>
-          );
-        }
-
-        if (currentView === "students") {
-          return (
-            <div className="p-8">
-              <h2 className="text-xl font-semibold mb-4">Gestión de estudiantes</h2>
-              <button onClick={() => setCurrentView("dashboard")} className="bg-gray-300 px-4 py-2 rounded mb-4">Volver</button>
-
-              <div className="bg-white shadow p-4 rounded mb-6">
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <input placeholder="Nombres" className="border rounded px-2 py-1"
-                    value={formData.nombres} onChange={e=>setFormData({...formData,nombres:e.target.value})}/>
-                  <input placeholder="Apellidos" className="border rounded px-2 py-1"
-                    value={formData.apellidos} onChange={e=>setFormData({...formData,apellidos:e.target.value})}/>
-                  <input placeholder="Edad" type="number" className="border rounded px-2 py-1"
-                    value={formData.edad} onChange={e=>setFormData({...formData,edad:e.target.value})}/>
-                  <input placeholder="Nota 1" type="number" className="border rounded px-2 py-1"
-                    value={formData.nota1} onChange={e=>setFormData({...formData,nota1:e.target.value})}/>
-                  <input placeholder="Nota 2" type="number" className="border rounded px-2 py-1"
-                    value={formData.nota2} onChange={e=>setFormData({...formData,nota2:e.target.value})}/>
-                  <input placeholder="Nota 3" type="number" className="border rounded px-2 py-1"
-                    value={formData.nota3} onChange={e=>setFormData({...formData,nota3:e.target.value})}/>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="passwordAlumno" placeholder="alumno123">
                 </div>
-                <button onClick={editingId ? guardarEdicion : agregarEstudiante}
-                  className="bg-blue-500 text-white px-4 py-2 rounded mr-2">
-                  {editingId ? "Guardar cambios" : "Agregar estudiante"}
-                </button>
-                {editingId && (
-                  <button onClick={() => {limpiarFormulario(); setEditingId(null);}}
-                    className="bg-red-400 text-white px-4 py-2 rounded">
-                    Cancelar
-                  </button>
-                )}
-              </div>
-
-              <table className="w-full border">
-                <thead className="bg-gray-200">
-                  <tr>
-                    <th className="p-2 text-left">Nombre</th>
-                    <th className="p-2 text-left">Apellidos</th>
-                    <th className="p-2 text-left">Edad</th>
-                    <th className="p-2 text-left">Promedio</th>
-                    <th className="p-2 text-left">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {estudiantes.map(est => (
-                    <tr key={est.id} className="border-t">
-                      <td className="p-2">{est.nombres}</td>
-                      <td className="p-2">{est.apellidos}</td>
-                      <td className="p-2">{est.edad}</td>
-                      <td className="p-2">{calcularPromedio(est.nota1, est.nota2, est.nota3)}</td>
-                      <td className="p-2">
-                        <button onClick={()=>editarEstudiante(est)} className="bg-blue-400 text-white px-2 py-1 rounded mr-2">Editar</button>
-                        <button onClick={()=>eliminarEstudiante(est.id)} className="bg-red-400 text-white px-2 py-1 rounded">Eliminar</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
-          );
-        }
-      };
+            <div id="formDocente" style="display:none;">
+                <div class="form-group">
+                    <label>Código de Docente</label>
+                    <input type="text" id="codigoDocente" placeholder="DOC001">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="passwordDocente" placeholder="docente123">
+                </div>
+                <div class="form-group">
+                    <label>Especialidad (Curso que enseña)</label>
+                    <select id="especialidadDocente">
+                        <option value="">Seleccione su curso</option>
+                        <option value="matematica">Matemática</option>
+                        <option value="fisica">Física</option>
+                        <option value="quimica">Química</option>
+                        <option value="programacion">Programación</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mensaje-error" id="mensajeError"></div>
+            <button onclick="iniciarSesion()">Ingresar</button>
+        </div>
 
-      ReactDOM.createRoot(document.getElementById("root")).render(<AcademicManagementSystem />);
+        <div class="main-app" id="mainApp">
+            <div class="header-app">
+                <div>
+                    <h2 style="color:white; border:none; margin:0;">Bienvenido, <span id="nombreUsuario"></span></h2>
+                    <small id="rolUsuario"></small>
+                </div>
+                <button class="logout-btn" onclick="cerrarSesion()">Cerrar Sesión</button>
+            </div>
+
+            <div id="alumnoTabs" style="display:none;">
+                <div class="nav-tabs">
+                    <button class="nav-tab active" onclick="cambiarTab('cursosTab')">📚 Mis Cursos</button>
+                    <button class="nav-tab" onclick="cambiarTab('docentesTab')">👨‍🏫 Docentes</button>
+                    <button class="nav-tab" onclick="cambiarTab('notasTab')">📊 Notas</button>
+                    <button class="nav-tab" onclick="cambiarTab('asistenciasTab')">✓ Asistencias</button>
+                    <button class="nav-tab" onclick="cambiarTab('reporteTab')">📈 Reporte General</button>
+                </div>
+                <div class="tab-content active" id="cursosTab">
+                    <div id="listaCursos">
+                        <h2>Mis Cursos</h2>
+                        <div id="cursosContainer"></div>
+                    </div>
+                    <div id="detalleCurso" class="curso-detalle">
+                        <button class="back-btn" onclick="volverACursos()">← Volver a Mis Cursos</button>
+                        <h2 id="nombreCursoDetalle"></h2>
+                        <div id="semanasContainer"></div>
+                    </div>
+                </div>
+                <div class="tab-content" id="docentesTab">
+                    <h2>Docentes de Mis Cursos</h2>
+                    <div id="docentesContainer"></div>
+                </div>
+                <div class="tab-content" id="notasTab">
+                    <h2>Mis Notas</h2>
+                    <div id="notasContainer"></div>
+                </div>
+                <div class="tab-content" id="asistenciasTab">
+                    <h2>Registro de Asistencias</h2>
+                    <div id="asistenciasContainer"></div>
+                </div>
+                <div class="tab-content" id="reporteTab">
+                    <h2>Reporte General</h2>
+                    <div id="reporteContainer"></div>
+                </div>
+            </div>
+
+            <div id="docenteTabs" style="display:none;">
+                <div class="nav-tabs">
+                    <button class="nav-tab active" onclick="cambiarTab('cursoDocenteTab')">📚 Mi Curso</button>
+                    <button class="nav-tab" onclick="cambiarTab('notasDocenteTab')">📝 Gestión de Notas</button>
+                    <button class="nav-tab" onclick="cambiarTab('asistenciasDocenteTab')">✓ Asistencias</button>
+                </div>
+                <div class="tab-content active" id="cursoDocenteTab">
+                    <h2>Gestión de Curso - <span id="cursoDocenteNombre"></span></h2>
+                    <div id="actividadesPublicadas"></div>
+                </div>
+                <div class="tab-content" id="notasDocenteTab">
+                    <h2>Gestión de Notas</h2>
+                    <div id="gestionNotasContainer"></div>
+                </div>
+                <div class="tab-content" id="asistenciasDocenteTab">
+                    <h2>Registro de Asistencias</h2>
+                    <div id="gestionAsistenciasContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let baseDatos = {
+            alumnos: [{
+                codigo: "EST001",
+                password: "alumno123",
+                nombre: "Ana García",
+                cursos: [{
+                    id: 1,
+                    nombre: "Matemática",
+                    docente: "Juan Carlos Pérez",
+                    semanas: {
+                        1: [{tipo: "actividad", titulo: "Ejercicios de Álgebra", descripcion: "Resolver 10 ejercicios"}],
+                        2: [{tipo: "examen", titulo: "Parcial 1", descripcion: "Álgebra y Funciones"}]
+                    }
+                }],
+                notas: {1: {practicas: [18, 17, 19], participacion: 16, parcial: 17, final: 18}},
+                asistencias: {1: {presentes: 28, faltas: 2, total: 30}}
+            }],
+            docentes: [{
+                codigo: "DOC001",
+                password: "docente123",
+                nombres: "Juan Carlos",
+                apellidos: "Pérez Huaranga",
+                especialidad: "matematica",
+                cursoAsignado: "Matemática"
+            }]
+        };
+
+        let usuarioActual = null;
+        let tipoUsuarioActual = null;
+
+        function cambiarFormulario() {
+            const tipo = document.getElementById('tipoUsuario').value;
+            document.getElementById('formAlumno').style.display = tipo === 'alumno' ? 'block' : 'none';
+            document.getElementById('formDocente').style.display = tipo === 'docente' ? 'block' : 'none';
+        }
+
+        function iniciarSesion() {
+            const tipo = document.getElementById('tipoUsuario').value;
+            if (tipo === 'alumno') {
+                const codigo = document.getElementById('codigoAlumno').value;
+                const password = document.getElementById('passwordAlumno').value;
+                const alumno = baseDatos.alumnos.find(a => a.codigo === codigo && a.password === password);
+                if (alumno) {
+                    usuarioActual = alumno;
+                    tipoUsuarioActual = 'alumno';
+                    mostrarApp();
+                } else {
+                    mostrarError('Código o contraseña incorrectos');
+                }
+            } else {
+                const codigo = document.getElementById('codigoDocente').value;
+                const password = document.getElementById('passwordDocente').value;
+                const especialidad = document.getElementById('especialidadDocente').value;
+                const docente = baseDatos.docentes.find(d => d.codigo === codigo && d.password === password);
+                if (docente) {
+                    if (docente.especialidad !== especialidad) {
+                        mostrarError('Esa no es su especialidad. Su curso es: ' + docente.cursoAsignado);
+                        return;
+                    }
+                    usuarioActual = docente;
+                    tipoUsuarioActual = 'docente';
+                    mostrarApp();
+                } else {
+                    mostrarError('Credenciales incorrectas');
+                }
+            }
+        }
+
+        function mostrarError(mensaje) {
+            const errorDiv = document.getElementById('mensajeError');
+            errorDiv.textContent = mensaje;
+            errorDiv.style.display = 'block';
+            setTimeout(() => errorDiv.style.display = 'none', 3000);
+        }
+
+        function mostrarApp() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            if (tipoUsuarioActual === 'alumno') {
+                document.getElementById('nombreUsuario').textContent = usuarioActual.nombre;
+                document.getElementById('rolUsuario').textContent = 'Estudiante';
+                document.getElementById('alumnoTabs').style.display = 'block';
+                document.getElementById('docenteTabs').style.display = 'none';
+                cargarDatosAlumno();
+            } else {
+                document.getElementById('nombreUsuario').textContent = usuarioActual.nombres + ' ' + usuarioActual.apellidos;
+                document.getElementById('rolUsuario').textContent = 'Docente - ' + usuarioActual.cursoAsignado;
+                document.getElementById('docenteTabs').style.display = 'block';
+                document.getElementById('alumnoTabs').style.display = 'none';
+                document.getElementById('cursoDocenteNombre').textContent = usuarioActual.cursoAsignado;
+            }
+        }
+
+        function cambiarTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            if (tabId === 'cursosTab') {
+                document.getElementById('listaCursos').style.display = 'block';
+                document.getElementById('detalleCurso').style.display = 'none';
+            }
+        }
+
+        function cerrarSesion() {
+            location.reload();
+        }
+
+        function cargarDatosAlumno() {
+            const cursosContainer = document.getElementById('cursosContainer');
+            cursosContainer.innerHTML = '';
+            usuarioActual.cursos.forEach(curso => {
+                cursosContainer.innerHTML += `
+                    <div class="curso-card" onclick="verDetalleCurso(${curso.id})">
+                        <h3>📚 ${curso.nombre}</h3>
+                        <p>Docente: ${curso.docente}</p>
+                    </div>`;
+            });
+
+            const docentesContainer = document.getElementById('docentesContainer');
+            docentesContainer.innerHTML = '';
+            usuarioActual.cursos.forEach(curso => {
+                docentesContainer.innerHTML += `
+                    <div class="docente-item">
+                        <h3>${curso.nombre}</h3>
+                        <p><strong>Docente:</strong> ${curso.docente}</p>
+                    </div>`;
+            });
+
+            cargarNotas();
+            cargarAsistencias();
+            cargarReporteAlumno();
+        }
+
+        function verDetalleCurso(cursoId) {
+            const curso = usuarioActual.cursos.find(c => c.id === cursoId);
+            document.getElementById('listaCursos').style.display = 'none';
+            document.getElementById('detalleCurso').style.display = 'block';
+            document.getElementById('nombreCursoDetalle').textContent = curso.nombre;
+            const semanasContainer = document.getElementById('semanasContainer');
+            semanasContainer.innerHTML = '';
+            for (let semana in curso.semanas) {
+                let actividadesHTML = '';
+                curso.semanas[semana].forEach((act, index) => {
+                    actividadesHTML += `
+                        <div class="actividad-item">
+                            <div>
+                                <strong>${act.tipo.toUpperCase()}: ${act.titulo}</strong>
+                                <p>${act.descripcion}</p>
+                            </div>
+                            <button class="upload-btn" onclick="subirTarea()">📤 Enviar Trabajo</button>
+                        </div>`;
+                });
+                semanasContainer.innerHTML += `
+                    <div class="semana-section">
+                        <h3>Semana ${semana}</h3>
+                        ${actividadesHTML}
+                    </div>`;
+            }
+        }
+
+        function volverACursos() {
+            document.getElementById('listaCursos').style.display = 'block';
+            document.getElementById('detalleCurso').style.display = 'none';
+        }
+
+        function subirTarea() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf';
+            input.onchange = (e) => {
+                if (e.target.files[0]) alert('Tarea "' + e.target.files[0].name + '" enviada ✓');
+            };
+            input.click();
+        }
+
+        function cargarNotas() {
+            const notasContainer = document.getElementById('notasContainer');
+            notasContainer.innerHTML = '';
+            usuarioActual.cursos.forEach(curso => {
+                const notas = usuarioActual.notas[curso.id];
+                notasContainer.innerHTML += `
+                    <h3>${curso.nombre}</h3>
+                    <table class="tabla-notas">
+                        <thead><tr><th>Evaluación</th><th>Nota</th></tr></thead>
+                        <tbody>
+                            <tr><td>Práctica 1</td><td>${notas.practicas[0]}</td></tr>
+                            <tr><td>Práctica 2</td><td>${notas.practicas[1]}</td></tr>
+                            <tr><td>Práctica 3</td><td>${notas.practicas[2]}</td></tr>
+                            <tr><td>Participación</td><td>${notas.participacion}</td></tr>
+                            <tr><td>Examen Parcial</td><td>${notas.parcial}</td></tr>
+                            <tr><td>Examen Final</td><td>${notas.final}</td></tr>
+                        </tbody>
+                    </table>`;
+            });
+        }
+
+        function cargarAsistencias() {
+            const asistenciasContainer = document.getElementById('asistenciasContainer');
+            asistenciasContainer.innerHTML = '';
+            usuarioActual.cursos.forEach(curso => {
+                const asist = usuarioActual.asistencias[curso.id];
+                const porcentaje = ((asist.presentes / asist.total) * 100).toFixed(1);
+                asistenciasContainer.innerHTML += `
+                    <h3>${curso.nombre}</h3>
+                    <table class="tabla-asistencia">
+                        <thead><tr><th>Presentes</th><th>Faltas</th><th>Total</th><th>Porcentaje</th></tr></thead>
+                        <tbody>
+                            <tr><td>${asist.presentes}</td><td>${asist.faltas}</td><td>${asist.total}</td><td>${porcentaje}%</td></tr>
+                        </tbody>
+                    </table>`;
+            });
+        }
+
+        function cargarReporteAlumno() {
+            const reporteContainer = document.getElementById('reporteContainer');
+            reporteContainer.innerHTML = '';
+            usuarioActual.cursos.forEach(curso => {
+                const notas = usuarioActual.notas[curso.id];
+                const asist = usuarioActual.asistencias[curso.id];
+                const promedioPracticas = (notas.practicas.reduce((a,b) => a+b, 0) / notas.practicas.length).toFixed(1);
+                const promedioFinal = ((parseFloat(promedioPracticas) + notas.participacion + notas.parcial + notas.final) / 4).toFixed(1);
+                const porcentajeAsistencia = ((asist.presentes / asist.total) * 100).toFixed(1);
+                reporteContainer.innerHTML += `
+                    <div class="promedio-card">
+                        <h3>📚 ${curso.nombre}</h3>
+                        <div class="stat-row"><span>Promedio de Prácticas:</span><strong>${promedioPracticas}</strong></div>
+                        <div class="stat-row"><span>Participación:</span><strong>${notas.participacion}</strong></div>
+                        <div class="stat-row"><span>Examen Parcial:</span><strong>${notas.parcial}</strong></div>
+                        <div class="stat-row"><span>Examen Final:</span><strong>${notas.final}</strong></div>
+                        <div class="stat-row" style="border:none; font-size:1.2em;"><span>PROMEDIO FINAL:</span><strong>${promedioFinal}</strong></div>
+                        <div class="stat-row" style="border:none;"><span>Asistencia:</span><strong>${porcentajeAsistencia}%</strong></div>
+                    </div>`;
+            });
+        }
     </script>
-    <!-- Babel para interpretar JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  </body>
+</body>
 </html>
+
