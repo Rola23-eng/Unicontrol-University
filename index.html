@@ -84,6 +84,31 @@
             margin: 10px 0;
             border-radius: 8px;
             border-left: 4px solid #ff9800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn-eliminar {
+            padding: 8px 16px;
+            width: auto;
+            background: #ff5252;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+        .btn-eliminar:hover {
+            background: #ff1744;
+        }
+        .archivo-adjunto {
+            background: #e3f2fd;
+            padding: 8px 12px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 13px;
+            color: #1976d2;
+        }
+        .archivo-adjunto:hover {
+            background: #bbdefb;
         }
     </style>
 </head>
@@ -157,6 +182,10 @@
                     <button class="nav-tab" onclick="cambiarTab('docentesTab')">👨‍🏫 Docentes</button>
                     <button class="nav-tab" onclick="cambiarTab('notasTab')">📊 Notas</button>
                     <button class="nav-tab" onclick="cambiarTab('asistenciasTab')">✓ Asistencias</button>
+                    <button class="nav-tab" onclick="cambiarTab('notificacionesTab')">
+                        🔔 Notificaciones
+                        <span class="notif-badge" id="notifBadgeTab" style="display:none; position:relative; top:-2px; margin-left:5px;">0</span>
+                    </button>
                     <button class="nav-tab" onclick="cambiarTab('reporteTab')">📈 Reporte General</button>
                 </div>
                 <div class="tab-content active" id="cursosTab">
@@ -263,64 +292,25 @@
                         id: 1,
                         nombre: "Matemática",
                         docente: "Juan Carlos Pérez Huaranga",
-                        semanas: {
-                            1: [
-                                {tipo: "actividad", titulo: "Ejercicios de Álgebra", descripcion: "Resolver 10 ejercicios de álgebra básica"},
-                                {tipo: "tarea", titulo: "Funciones Lineales", descripcion: "Investigar y resolver problemas de funciones"}
-                            ],
-                            2: [
-                                {tipo: "actividad", titulo: "Ecuaciones Cuadráticas", descripcion: "Resolver ecuaciones de segundo grado"},
-                                {tipo: "examen", titulo: "Parcial 1", descripcion: "Álgebra y Funciones"}
-                            ],
-                            3: [
-                                {tipo: "tarea", titulo: "Trigonometría", descripcion: "Ejercicios de razones trigonométricas"}
-                            ]
-                        }
+                        semanas: {}
                     },
                     {
                         id: 2,
                         nombre: "Física",
                         docente: "María Elena López Torres",
-                        semanas: {
-                            1: [
-                                {tipo: "actividad", titulo: "Cinemática", descripcion: "Problemas de movimiento rectilíneo"},
-                                {tipo: "tarea", titulo: "Velocidad y Aceleración", descripcion: "Resolver ejercicios del libro cap. 2"}
-                            ],
-                            2: [
-                                {tipo: "actividad", titulo: "Leyes de Newton", descripcion: "Aplicaciones de las tres leyes"},
-                                {tipo: "examen", titulo: "Examen Parcial", descripcion: "Cinemática y Dinámica"}
-                            ]
-                        }
+                        semanas: {}
                     },
                     {
                         id: 3,
                         nombre: "Química",
                         docente: "Carlos Alberto Ramírez Díaz",
-                        semanas: {
-                            1: [
-                                {tipo: "actividad", titulo: "Tabla Periódica", descripcion: "Identificar elementos y propiedades"},
-                                {tipo: "tarea", titulo: "Enlaces Químicos", descripcion: "Tipos de enlaces y ejemplos"}
-                            ],
-                            2: [
-                                {tipo: "actividad", titulo: "Reacciones Químicas", descripcion: "Balanceo de ecuaciones"},
-                                {tipo: "examen", titulo: "Parcial 1", descripcion: "Estructura atómica y enlaces"}
-                            ]
-                        }
+                        semanas: {}
                     },
                     {
                         id: 4,
                         nombre: "Programación",
                         docente: "Andrea Sofía Mendoza Vargas",
-                        semanas: {
-                            1: [
-                                {tipo: "actividad", titulo: "Variables y Tipos de Datos", descripcion: "Ejercicios de declaración de variables"},
-                                {tipo: "tarea", titulo: "Estructuras de Control", descripcion: "Crear programa con if y loops"}
-                            ],
-                            2: [
-                                {tipo: "actividad", titulo: "Funciones", descripcion: "Crear funciones reutilizables"},
-                                {tipo: "examen", titulo: "Parcial Práctico", descripcion: "Desarrollar un programa completo"}
-                            ]
-                        }
+                        semanas: {}
                     }
                 ],
                 notas: {
@@ -380,6 +370,124 @@
         let usuarioActual = null;
         let tipoUsuarioActual = null;
 
+        // Cargar datos al iniciar
+        async function cargarDatosIniciales() {
+            try {
+                const datosGuardados = await window.storage.get('baseDatos', true);
+                if (datosGuardados && datosGuardados.value) {
+                    baseDatos = JSON.parse(datosGuardados.value);
+                }
+            } catch (error) {
+                console.log('Usando datos por defecto');
+            }
+        }
+
+        // Guardar datos
+        async function guardarDatos() {
+            try {
+                await window.storage.set('baseDatos', JSON.stringify(baseDatos), true);
+            } catch (error) {
+                console.error('Error al guardar:', error);
+            }
+        }
+
+        // Cargar datos al inicio
+        cargarDatosIniciales();
+
+        // Funciones de Notificaciones
+        function agregarNotificacion(alumnoIdx, tipo, titulo, descripcion, curso) {
+            const notif = {
+                id: Date.now(),
+                tipo: tipo, // 'actividad', 'nota_buena', 'nota_mala'
+                titulo: titulo,
+                descripcion: descripcion,
+                curso: curso,
+                fecha: new Date().toLocaleString(),
+                leida: false
+            };
+            
+            if (!baseDatos.alumnos[alumnoIdx].notificaciones) {
+                baseDatos.alumnos[alumnoIdx].notificaciones = [];
+            }
+            baseDatos.alumnos[alumnoIdx].notificaciones.unshift(notif);
+            guardarDatos();
+        }
+
+        function cargarNotificaciones() {
+            if (!usuarioActual.notificaciones) {
+                usuarioActual.notificaciones = [];
+            }
+            
+            const container = document.getElementById('notifContainer');
+            const badgeTab = document.getElementById('notifBadgeTab');
+            
+            const noLeidas = usuarioActual.notificaciones.filter(n => !n.leida).length;
+            
+            if (noLeidas > 0) {
+                badgeTab.textContent = noLeidas;
+                badgeTab.style.display = 'inline-block';
+            } else {
+                badgeTab.style.display = 'none';
+            }
+            
+            if (usuarioActual.notificaciones.length === 0) {
+                container.innerHTML = '<div class="notif-empty">📭<br><br>No tienes notificaciones aún<br><small>Aquí aparecerán las nuevas actividades y tus calificaciones</small></div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            usuarioActual.notificaciones.forEach((notif, idx) => {
+                let claseExtra = notif.leida ? '' : 'unread';
+                if (notif.tipo === 'nota_buena') claseExtra += ' buena';
+                if (notif.tipo === 'nota_mala') claseExtra += ' mala';
+                
+                let icono = '📚';
+                if (notif.tipo === 'nota_buena') icono = '🎉';
+                if (notif.tipo === 'nota_mala') icono = '📉';
+                
+                let estadoBadge = notif.leida ? '' : '<span class="notif-badge">NUEVO</span>';
+                
+                container.innerHTML += `
+                    <div class="notif-item ${claseExtra}" onclick="marcarLeida(${idx})">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div class="notif-title">${icono} ${notif.titulo}</div>
+                            ${estadoBadge}
+                        </div>
+                        <div class="notif-desc">${notif.descripcion}</div>
+                        <div class="notif-desc"><strong>📚 Curso:</strong> ${notif.curso}</div>
+                        <div class="notif-time">🕐 ${notif.fecha}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleNotificaciones() {
+            cambiarTab('notificacionesTab');
+            cargarNotificaciones();
+        }
+
+        function marcarLeida(idx) {
+            usuarioActual.notificaciones[idx].leida = true;
+            const alumnoIdx = baseDatos.alumnos.findIndex(a => a.codigo === usuarioActual.codigo);
+            if (alumnoIdx !== -1) {
+                baseDatos.alumnos[alumnoIdx].notificaciones[idx].leida = true;
+            }
+            guardarDatos();
+            cargarNotificaciones();
+        }
+
+        function marcarTodasLeidas() {
+            if (usuarioActual.notificaciones) {
+                usuarioActual.notificaciones.forEach(n => n.leida = true);
+                const alumnoIdx = baseDatos.alumnos.findIndex(a => a.codigo === usuarioActual.codigo);
+                if (alumnoIdx !== -1) {
+                    baseDatos.alumnos[alumnoIdx].notificaciones = usuarioActual.notificaciones;
+                }
+                guardarDatos();
+                cargarNotificaciones();
+            }
+        }
+
         function cambiarFormulario() {
             const tipo = document.getElementById('tipoUsuario').value;
             document.getElementById('formAlumno').style.display = tipo === 'alumno' ? 'block' : 'none';
@@ -434,6 +542,7 @@
                 document.getElementById('alumnoTabs').style.display = 'block';
                 document.getElementById('docenteTabs').style.display = 'none';
                 cargarDatosAlumno();
+                cargarNotificaciones();
             } else {
                 document.getElementById('nombreUsuario').textContent = usuarioActual.nombres + ' ' + usuarioActual.apellidos;
                 document.getElementById('rolUsuario').textContent = 'Docente - ' + usuarioActual.cursoAsignado;
@@ -447,10 +556,13 @@
         }
 
         function cargarDatosDocente() {
-            cargarActividadesDocente();
-            cargarTrabajosEstudiantes();
-            cargarGestionNotas();
-            cargarGestionAsistencias();
+            // Recargar datos actualizados
+            cargarDatosIniciales().then(() => {
+                cargarActividadesDocente();
+                cargarTrabajosEstudiantes();
+                cargarGestionNotas();
+                cargarGestionAsistencias();
+            });
         }
 
         function cargarActividadesDocente() {
@@ -458,21 +570,50 @@
             actividadesContainer.innerHTML = '';
             
             const curso = baseDatos.alumnos[0].cursos.find(c => c.id === usuarioActual.cursoId);
-            if (!curso || !curso.semanas) {
-                actividadesContainer.innerHTML = '<p>No hay actividades enviadas aún.</p>';
+            if (!curso || !curso.semanas || Object.keys(curso.semanas).length === 0) {
+                actividadesContainer.innerHTML = `
+                    <div class="notif-empty" style="background: #f9f9f9; border-radius: 10px; border: 2px dashed #ddd;">
+                        📚<br><br>
+                        <strong>No has enviado actividades aún</strong><br>
+                        <small style="color: #666;">Usa el formulario de arriba para crear y enviar actividades a tus estudiantes</small>
+                    </div>
+                `;
                 return;
             }
             
+            let hayActividades = false;
             for (let semana in curso.semanas) {
-                curso.semanas[semana].forEach((act, index) => {
-                    actividadesContainer.innerHTML += `
-                        <div class="actividad-enviada">
-                            <strong>Semana ${semana} - ${act.tipo.toUpperCase()}</strong>
-                            <p><strong>${act.titulo}</strong></p>
-                            <p>${act.descripcion}</p>
-                        </div>
-                    `;
-                });
+                if (curso.semanas[semana].length > 0) {
+                    hayActividades = true;
+                    curso.semanas[semana].forEach((act, index) => {
+                        let archivoHTML = '';
+                        if (act.archivo) {
+                            archivoHTML = `<div class="archivo-adjunto">📎 ${act.archivo}</div>`;
+                        }
+                        
+                        actividadesContainer.innerHTML += `
+                            <div class="actividad-enviada">
+                                <div>
+                                    <strong>Semana ${semana} - ${act.tipo.toUpperCase()}</strong>
+                                    <p><strong>${act.titulo}</strong></p>
+                                    <p>${act.descripcion}</p>
+                                    ${archivoHTML}
+                                </div>
+                                <button class="btn-eliminar" onclick="eliminarActividad(${semana}, ${index})">🗑️ Eliminar</button>
+                            </div>
+                        `;
+                    });
+                }
+            }
+            
+            if (!hayActividades) {
+                actividadesContainer.innerHTML = `
+                    <div class="notif-empty" style="background: #f9f9f9; border-radius: 10px; border: 2px dashed #ddd;">
+                        📚<br><br>
+                        <strong>No has enviado actividades aún</strong><br>
+                        <small style="color: #666;">Usa el formulario de arriba para crear y enviar actividades a tus estudiantes</small>
+                    </div>
+                `;
             }
         }
 
@@ -481,29 +622,80 @@
             const tipo = document.getElementById('tipoActividad').value;
             const titulo = document.getElementById('tituloActividad').value;
             const descripcion = document.getElementById('descripcionActividad').value;
+            const archivoInput = document.getElementById('archivoActividad');
             
             if (!titulo || !descripcion) {
-                alert('Por favor complete todos los campos');
+                alert('Por favor complete todos los campos obligatorios');
                 return;
             }
             
-            const nuevaActividad = {tipo, titulo, descripcion};
+            const nuevaActividad = {
+                tipo, 
+                titulo, 
+                descripcion,
+                archivo: archivoInput.files.length > 0 ? archivoInput.files[0].name : null
+            };
             
-            baseDatos.alumnos.forEach(alumno => {
+            baseDatos.alumnos.forEach((alumno, idx) => {
                 const curso = alumno.cursos.find(c => c.id === usuarioActual.cursoId);
                 if (curso) {
                     if (!curso.semanas[semana]) {
                         curso.semanas[semana] = [];
                     }
                     curso.semanas[semana].push(nuevaActividad);
+                    
+                    // Agregar notificación al alumno
+                    let descripcionNotif = `El docente ${usuarioActual.nombres} ${usuarioActual.apellidos} ha publicado una nueva ${tipo} en la semana ${semana}`;
+                    if (nuevaActividad.archivo) {
+                        descripcionNotif += ` con archivo adjunto: ${nuevaActividad.archivo}`;
+                    }
+                    
+                    agregarNotificacion(
+                        idx,
+                        'actividad',
+                        `Nueva ${tipo}: ${titulo}`,
+                        descripcionNotif,
+                        usuarioActual.cursoAsignado
+                    );
                 }
             });
             
+            guardarDatos();
+            
             document.getElementById('tituloActividad').value = '';
             document.getElementById('descripcionActividad').value = '';
+            document.getElementById('archivoActividad').value = '';
+            document.getElementById('archivoNombre').textContent = '';
             
             const mensaje = document.getElementById('mensajeExitoActividad');
-            mensaje.textContent = `✓ Actividad "${titulo}" enviada correctamente a todos los estudiantes`;
+            mensaje.textContent = `✓ Actividad "${titulo}" enviada correctamente a todos los estudiantes con notificación`;
+            mensaje.style.display = 'block';
+            setTimeout(() => mensaje.style.display = 'none', 3000);
+            
+            cargarActividadesDocente();
+        }
+
+        function eliminarActividad(semana, index) {
+            if (!confirm('¿Estás seguro de que deseas eliminar esta actividad? Esta acción no se puede deshacer.')) {
+                return;
+            }
+            
+            // Eliminar la actividad de todos los alumnos
+            baseDatos.alumnos.forEach(alumno => {
+                const curso = alumno.cursos.find(c => c.id === usuarioActual.cursoId);
+                if (curso && curso.semanas[semana]) {
+                    curso.semanas[semana].splice(index, 1);
+                    // Si la semana queda vacía, eliminarla
+                    if (curso.semanas[semana].length === 0) {
+                        delete curso.semanas[semana];
+                    }
+                }
+            });
+            
+            guardarDatos();
+            
+            const mensaje = document.getElementById('mensajeExitoActividad');
+            mensaje.textContent = '✓ Actividad eliminada correctamente';
             mensaje.style.display = 'block';
             setTimeout(() => mensaje.style.display = 'none', 3000);
             
@@ -589,6 +781,10 @@
             const parc = parseFloat(document.getElementById(`parc_${idx}`).value);
             const final = parseFloat(document.getElementById(`final_${idx}`).value);
             
+            // Calcular promedio
+            const promedioPracticas = (p1 + p2 + p3) / 3;
+            const promedioFinal = (promedioPracticas + part + parc + final) / 4;
+            
             baseDatos.alumnos[idx].notas[usuarioActual.cursoId] = {
                 practicas: [p1, p2, p3],
                 participacion: part,
@@ -596,8 +792,27 @@
                 final: final
             };
             
+            // Enviar notificación según la nota
+            let tipoNotif = 'nota_buena';
+            let titulo = '🎉 ¡Excelentes calificaciones!';
+            let descripcion = `Tus calificaciones han sido actualizadas en ${usuarioActual.cursoAsignado}. Promedio final: ${promedioFinal.toFixed(1)}. ¡Sigue así!`;
+            
+            if (promedioFinal < 11) {
+                tipoNotif = 'nota_mala';
+                titulo = '📉 Calificaciones actualizadas';
+                descripcion = `Tus calificaciones han sido actualizadas en ${usuarioActual.cursoAsignado}. Promedio final: ${promedioFinal.toFixed(1)}. Te recomendamos estudiar más.`;
+            } else if (promedioFinal >= 11 && promedioFinal < 14) {
+                tipoNotif = 'nota_mala';
+                titulo = '📊 Calificaciones actualizadas';
+                descripcion = `Tus calificaciones han sido actualizadas en ${usuarioActual.cursoAsignado}. Promedio final: ${promedioFinal.toFixed(1)}. Puedes mejorar!`;
+            }
+            
+            agregarNotificacion(idx, tipoNotif, titulo, descripcion, usuarioActual.cursoAsignado);
+            
+            guardarDatos();
+            
             const mensaje = document.getElementById('mensajeExitoNotas');
-            mensaje.textContent = '✓ Notas guardadas correctamente';
+            mensaje.textContent = '✓ Notas guardadas y notificación enviada al estudiante';
             mensaje.style.display = 'block';
             setTimeout(() => mensaje.style.display = 'none', 3000);
         }
@@ -640,6 +855,8 @@
             }
             asist.total++;
             
+            guardarDatos();
+            
             const mensaje = document.getElementById('mensajeExitoAsistencias');
             mensaje.textContent = '✓ Asistencia registrada correctamente';
             mensaje.style.display = 'block';
@@ -657,6 +874,9 @@
                 document.getElementById('listaCursos').style.display = 'block';
                 document.getElementById('detalleCurso').style.display = 'none';
             }
+            if (tabId === 'notificacionesTab') {
+                cargarNotificaciones();
+            }
         }
 
         function cerrarSesion() {
@@ -664,29 +884,38 @@
         }
 
         function cargarDatosAlumno() {
-            const cursosContainer = document.getElementById('cursosContainer');
-            cursosContainer.innerHTML = '';
-            usuarioActual.cursos.forEach(curso => {
-                cursosContainer.innerHTML += `
-                    <div class="curso-card" onclick="verDetalleCurso(${curso.id})">
-                        <h3>📚 ${curso.nombre}</h3>
-                        <p>Docente: ${curso.docente}</p>
-                    </div>`;
-            });
+            // Recargar datos actualizados
+            cargarDatosIniciales().then(() => {
+                // Actualizar usuario actual con datos frescos
+                const alumnoActualizado = baseDatos.alumnos.find(a => a.codigo === usuarioActual.codigo);
+                if (alumnoActualizado) {
+                    usuarioActual = alumnoActualizado;
+                }
+                
+                const cursosContainer = document.getElementById('cursosContainer');
+                cursosContainer.innerHTML = '';
+                usuarioActual.cursos.forEach(curso => {
+                    cursosContainer.innerHTML += `
+                        <div class="curso-card" onclick="verDetalleCurso(${curso.id})">
+                            <h3>📚 ${curso.nombre}</h3>
+                            <p>Docente: ${curso.docente}</p>
+                        </div>`;
+                });
 
-            const docentesContainer = document.getElementById('docentesContainer');
-            docentesContainer.innerHTML = '';
-            usuarioActual.cursos.forEach(curso => {
-                docentesContainer.innerHTML += `
-                    <div class="docente-item">
-                        <h3>${curso.nombre}</h3>
-                        <p><strong>Docente:</strong> ${curso.docente}</p>
-                    </div>`;
-            });
+                const docentesContainer = document.getElementById('docentesContainer');
+                docentesContainer.innerHTML = '';
+                usuarioActual.cursos.forEach(curso => {
+                    docentesContainer.innerHTML += `
+                        <div class="docente-item">
+                            <h3>${curso.nombre}</h3>
+                            <p><strong>Docente:</strong> ${curso.docente}</p>
+                        </div>`;
+                });
 
-            cargarNotas();
-            cargarAsistencias();
-            cargarReporteAlumno();
+                cargarNotas();
+                cargarAsistencias();
+                cargarReporteAlumno();
+            });
         }
 
         function verDetalleCurso(cursoId) {
@@ -725,8 +954,29 @@
             const input = document.createElement('input');
             input.type = 'file';
             input.accept = '.doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf';
-            input.onchange = (e) => {
-                if (e.target.files[0]) alert('Tarea "' + e.target.files[0].name + '" enviada ✓');
+            input.onchange = async (e) => {
+                if (e.target.files[0]) {
+                    const archivo = e.target.files[0];
+                    const trabajo = {
+                        cursoId: usuarioActual.cursos.find(c => document.getElementById('nombreCursoDetalle').textContent === c.nombre).id,
+                        actividad: 'Tarea enviada',
+                        archivo: archivo.name,
+                        fecha: new Date().toLocaleString()
+                    };
+                    
+                    if (!usuarioActual.trabajosEnviados) {
+                        usuarioActual.trabajosEnviados = [];
+                    }
+                    usuarioActual.trabajosEnviados.push(trabajo);
+                    
+                    const alumnoIdx = baseDatos.alumnos.findIndex(a => a.codigo === usuarioActual.codigo);
+                    if (alumnoIdx !== -1) {
+                        baseDatos.alumnos[alumnoIdx] = usuarioActual;
+                    }
+                    
+                    await guardarDatos();
+                    alert('Tarea "' + archivo.name + '" enviada correctamente ✓');
+                }
             };
             input.click();
         }
@@ -793,5 +1043,6 @@
     </script>
 </body>
 </html>
+
 
 
